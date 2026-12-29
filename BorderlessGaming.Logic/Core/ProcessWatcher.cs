@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -28,6 +29,9 @@ namespace BorderlessGaming.Logic.Core
 
         private readonly object _updateLock = new object();
 
+        // Windows whose border the user restored: favorites leave them alone until they are closed
+        private readonly ConcurrentDictionary<IntPtr, bool> _restored = new ConcurrentDictionary<IntPtr, bool>();
+
         public ProcessWatcher(Form form)
         {
             _form = form;
@@ -41,9 +45,47 @@ namespace BorderlessGaming.Logic.Core
         }
 
 
+        /// <summary>
+        ///     A copy of the current windows that is safe to use from any thread
+        /// </summary>
+        public List<ProcessDetails> Snapshot()
+        {
+            lock (_updateLock)
+            {
+                return Processes.ToList();
+            }
+        }
+
+        /// <summary>
+        ///     Applies the given settings now, also to a window that is already borderless
+        /// </summary>
+        public async Task Apply(ProcessDetails pd, Favorite settings)
+        {
+            _restored.TryRemove(pd.WindowHandle, out _);
+            pd.MadeBorderless = false;
+            pd.MadeBorderlessAttempts = 0;
+            await RemoveBorder(pd, settings, true);
+        }
+
+        /// <summary>
+        ///     Gives the window its border back and keeps favorites from removing it again
+        /// </summary>
+        public void Restore(ProcessDetails pd)
+        {
+            _restored[pd.WindowHandle] = true;
+            if (pd.MadeBorderless)
+            {
+                HandlePrunedProcess(pd);
+            }
+            Manipulation.RestoreWindow(pd);
+        }
+
         public Task Refresh()
         {
-            Processes.Clear();
+            lock (_updateLock)
+            {
+                Processes.Clear();
+            }
             return Task.Factory.StartNew(UpdateProcesses);
         }
 
@@ -58,12 +100,23 @@ namespace BorderlessGaming.Logic.Core
         {
             while (!_watcherToken.IsCancellationRequested)
             {
-                await UpdateProcesses();
+                try
+                {
+                    await UpdateProcesses();
+                }
+                catch (Exception)
+                {
+                    // a window can disappear at any point; try again in the next round
+                }
                 if (AutoHandleFavorites)
                 {
                     // check favorites against the cache
-                    foreach (var pd in Processes)
+                    foreach (var pd in Snapshot())
                     {
+                        if (_restored.ContainsKey(pd.WindowHandle))
+                        {
+                            continue;
+                        }
                         try
                         {
                             foreach (var favProcess in Config.Instance.Favorites)
@@ -92,18 +145,17 @@ namespace BorderlessGaming.Logic.Core
         /// </summary>
         public async Task RemoveBorder(ProcessDetails pd, Favorite favDetails = null, bool overrideTimeout = false)
         {
-            if (favDetails != null && favDetails.DelayBorderless && overrideTimeout == false)
+            if (favDetails != null && favDetails.DelayBorderless && overrideTimeout == false && !pd.MadeBorderless)
             {
                 //Wait 10 seconds before removing the border.
-                var task = new Task(async () => await RemoveBorder(pd, favDetails, true));
-                task.Wait(TimeSpan.FromSeconds(10));
+                await Task.Delay(TimeSpan.FromSeconds(10));
             }
 
             // If a Favorite screen exists, use the Rect from that, instead
             if (favDetails?.FavScreen != null)
             {
                 await RemoveBorder_ToSpecificRect(pd, PRectangle.ToRectangle(favDetails.FavScreen), favDetails,
-                    overrideTimeout);
+                    true);
                 return;
             }
             await Manipulation.MakeWindowBorderless(pd, _form, pd.WindowHandle, new Rectangle(), favDetails ?? Favorite.FromWindow(pd));
@@ -118,8 +170,7 @@ namespace BorderlessGaming.Logic.Core
             if (favDetails != null && favDetails.DelayBorderless && overrideTimeout == false)
             {
                 //Wait 10 seconds before removing the border.
-                var task = new Task(async () => await RemoveBorder_ToSpecificScreen(hWnd, screen, favDetails, true));
-                task.Wait(TimeSpan.FromSeconds(10));
+                await Task.Delay(TimeSpan.FromSeconds(10));
             }
 
             var pd = FromHandle(hWnd);
@@ -135,8 +186,7 @@ namespace BorderlessGaming.Logic.Core
             if (favDetails != null && favDetails.DelayBorderless && overrideTimeout == false)
             {
                 //Wait 10 seconds before removing the border.
-                var task = new Task(async () => await RemoveBorder_ToSpecificRect(hWnd, targetFrame, favDetails, true));
-                task.Wait(TimeSpan.FromSeconds(10));
+                await Task.Delay(TimeSpan.FromSeconds(10));
             }
             var pd = FromHandle(hWnd);
             await Manipulation.MakeWindowBorderless(pd, _form, hWnd, targetFrame, favDetails ?? Favorite.FromWindow(pd));
@@ -179,9 +229,9 @@ namespace BorderlessGaming.Logic.Core
                     }
                 }
             }
-            foreach (var process in Processes.ToList())
+            foreach (var process in Snapshot())
             {
-                var index = Processes.FindIndex(x => x.WindowHandle == process.WindowHandle);
+                var titleChanged = false;
                 var shouldBePruned = process.ProcessHasExited;
                 if (!shouldBePruned)
                 {
@@ -190,7 +240,12 @@ namespace BorderlessGaming.Logic.Core
                     if (!process.NoAccess)
                     {
                         await TaskUtilities.StartTaskAndWait(() => { currentTitle = Native.GetWindowTitle(process.WindowHandle); },
-                            Config.Instance.AppSettings.SlowWindowDetection ? 10 : 2); shouldBePruned = process.WindowTitle != currentTitle;
+                            Config.Instance.AppSettings.SlowWindowDetection ? 10 : 2); 
+                        titleChanged = process.WindowTitle != currentTitle;
+                        if (titleChanged)
+                        {
+                            process.WindowTitle = currentTitle;
+                        }
                     }
                 }
                 if (shouldBePruned)
@@ -199,8 +254,24 @@ namespace BorderlessGaming.Logic.Core
                     {
                         HandlePrunedProcess(process);
                     }
-                    Processes.RemoveAt(index);
+                    _restored.TryRemove(process.LastWindowHandle, out _);
+                    lock (_updateLock)
+                    {
+                        Processes.Remove(process);
+                    }
                     _callback(process, true);
+                }
+                else if (titleChanged)
+                {
+                    // Games often set their size again together with a new title. Keep the entry, because it knows
+                    // the original border, but let a favorite be applied again.
+                    if (Config.Instance.Favorites.Any(fav => fav.Matches(process)))
+                    {
+                        process.MadeBorderless = false;
+                        process.MadeBorderlessAttempts = 0;
+                    }
+                    _callback(process, true);
+                    _callback(process, false);
                 }
             }
             Native.QueryProcessesWithWindows(pd =>
@@ -218,7 +289,10 @@ namespace BorderlessGaming.Logic.Core
                         {
                             return;
                         }
-                        Processes.Add(pd);
+                        lock (_updateLock)
+                        {
+                            Processes.Add(pd);
+                        }
                         _callback(pd, false);
                     }
                 }

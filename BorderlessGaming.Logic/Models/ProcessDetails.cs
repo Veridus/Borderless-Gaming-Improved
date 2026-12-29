@@ -13,6 +13,11 @@ namespace BorderlessGaming.Logic.Models
         //public string WindowClass = ""; // note: this isn't used, currently
         private IntPtr _windowHandle = IntPtr.Zero;
 
+        /// <summary>
+        ///     The handle as last seen, also after the process has exited
+        /// </summary>
+        public IntPtr LastWindowHandle => _windowHandle;
+
         public string DescriptionOverride = "";
         public bool MadeBorderless = false;
         public int MadeBorderlessAttempts = 0;

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -34,7 +35,12 @@ namespace BorderlessGaming.Logic.Models
 
             if (!File.Exists(AppEnvironment.ConfigPath))
             {
-                Security.SaveConfig(new Config());
+                var config = new Config();
+                if (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de")
+                {
+                    config.AppSettings.DefaultCulture = "de-DE";
+                }
+                Security.SaveConfig(config);
             }
             Instance = Security.LoadConfigFile();
             Parser.Default.ParseArguments<StartupOptions>(Environment.GetCommandLineArgs().Skip(1))
@@ -96,7 +102,7 @@ namespace BorderlessGaming.Logic.Models
 
         public bool IsHidden(string processName)
         {
-            return HiddenProcess.AlwaysHiddenProcesses.Any(process => process.Equals(processName.ToLower())) || HiddenProcesses.Any(process => process.Name.Equals(processName.ToLower()));
+            return HiddenProcess.AlwaysHiddenProcesses.Any(process => process.Equals(processName.ToLower())) || HiddenProcesses.Any(process => process.Name.Equals(processName, StringComparison.OrdinalIgnoreCase));
         }
       
     }

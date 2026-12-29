@@ -40,7 +40,7 @@ try {
 
   "App window: '$($bg.MainWindowTitle)'"
   "Notepad window: $got"
-  if ($bg.MainWindowTitle -notlike 'Borderless Gaming 9.*') { throw "Unexpected window title '$($bg.MainWindowTitle)'" }
+  if ($bg.MainWindowTitle -ne 'Borderless Gaming') { throw "Unexpected window title '$($bg.MainWindowTitle)'" }
   if ($got -ne $want) { throw "Notepad is at $got, expected $want" }
   $style = [Win]::GetStyle($notepad.MainWindowHandle, -16).ToInt64()
   if (($style -band 0xC00000) -eq 0xC00000) { throw 'Notepad still has its title bar' }

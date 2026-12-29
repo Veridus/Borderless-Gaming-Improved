@@ -9,5 +9,8 @@ namespace BorderlessGaming.Logic.System
 
         [Option('s', "silent", Default = false, HelpText = "Starts the application silently.")]
         public bool Silent { get; set; }
+
+        [Option("classic", Default = false, HelpText = "Opens the interface of version 9.")]
+        public bool Classic { get; set; }
     }
 }
