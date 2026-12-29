@@ -309,8 +309,11 @@ namespace BorderlessGaming.UI
             s.SlowWindowDetection = SlowDetection.IsChecked == true;
             if (sender == RunOnStartup)
             {
-                s.RunOnStartup = RunOnStartup.IsChecked == true;
-                AutoStart.Setup(s.RunOnStartup, "--silent --minimize");
+                var wanted = RunOnStartup.IsChecked == true;
+                var changed = AutoStart.Setup(wanted, "--silent --minimize");
+                if (changed) s.RunOnStartup = wanted;
+                else RunOnStartup.IsChecked = s.RunOnStartup;
+                StartupFailed.Visibility = changed ? Visibility.Collapsed : Visibility.Visible;
             }
             Config.Save();
             _app.RegisterHotkeys();

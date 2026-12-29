@@ -36,6 +36,12 @@ The project is open source under the [GNU General Public License v2.0](https://g
 
 
 #### Usage
+1. Start the game in windowed mode and pick it in the list on the left.
+2. Choose a preset, or type a width and height and anchor the window left, centered or right. You can also drag it in the preview.
+3. Press "Apply". The game gets the same place again at its next start.
+
+The old interface is still available in the settings or with `BorderlessGaming.exe --classic`.
+
 [A detailed guide can be found here](https://steamcommunity.com/app/388080/discussions/0/535151589899658778/).
 
 #### Need help?

@@ -36,16 +36,25 @@ namespace BorderlessGaming.Logic.System
             return shortcutPath;
         }
 
-        public static void Setup(bool setup, string silentMinimize)
+        /// <returns>False if Windows did not accept the change</returns>
+        public static bool Setup(bool setup, string silentMinimize)
         {
-            DeleteLegacy(GetShortcutPath(Environment.SpecialFolder.Startup));
-            if (setup)
+            try
             {
-                CreateEntry(silentMinimize);
+                DeleteLegacy(GetShortcutPath(Environment.SpecialFolder.Startup));
+                if (setup)
+                {
+                    CreateEntry(silentMinimize);
+                }
+                else
+                {
+                    DeleteStartup();
+                }
+                return true;
             }
-            else
+            catch (Exception)
             {
-                DeleteStartup();
+                return false;
             }
         }
 
@@ -65,34 +74,21 @@ namespace BorderlessGaming.Logic.System
 
         private static void CreateEntry(string silentMinimize)
         {
-            try
+            using (var sched = new TaskService())
             {
-                using (var sched = new TaskService())
-                {
-                    var t = sched.GetTask(_taskName);
-                    var taskExists = t != null;
-                    if (taskExists)
-                    {
-                        return;
-                    }
-                    var td = TaskService.Instance.NewTask();
-                    td.Principal.RunLevel = TaskRunLevel.Highest;
-                    td.RegistrationInfo.Author = "Andrew Sampson";
-                    td.RegistrationInfo.Date = new DateTime();
-                    td.RegistrationInfo.Description = "Starts Borderless Gaming when booting.";
-                    //wait 10 seconds until after login is complete to boot
-                    var logT = new LogonTrigger {Delay = new TimeSpan(0, 0, 0, 10)};
-                    td.Triggers.Add(logT);
-                    td.Actions.Add(new ExecAction(AppEnvironment.Path, silentMinimize, null));
-                    td.Settings.DisallowStartIfOnBatteries = false;
-                    td.Settings.StopIfGoingOnBatteries = false;
-                    TaskService.Instance.RootFolder.RegisterTaskDefinition(_taskName, td);
-                    Console.WriteLine("Task Registered");
-                }
-            }
-            catch (Exception)
-            {
-                //  MessageBox.Show(ex.Message);
+                var td = sched.NewTask();
+                td.Principal.RunLevel = TaskRunLevel.Highest;
+                td.RegistrationInfo.Author = "Andrew Sampson";
+                td.RegistrationInfo.Description = "Starts Borderless Gaming when booting.";
+                //wait 10 seconds until after login is complete to boot
+                td.Triggers.Add(new LogonTrigger {Delay = TimeSpan.FromSeconds(10)});
+                td.Actions.Add(new ExecAction(AppEnvironment.Path, silentMinimize, null));
+                td.Settings.DisallowStartIfOnBatteries = false;
+                td.Settings.StopIfGoingOnBatteries = false;
+                // Windows would otherwise end the app after three days
+                td.Settings.ExecutionTimeLimit = TimeSpan.Zero;
+                // Replaces an existing entry, which may point to an older copy of the app
+                sched.RootFolder.RegisterTaskDefinition(_taskName, td);
             }
         }
     }

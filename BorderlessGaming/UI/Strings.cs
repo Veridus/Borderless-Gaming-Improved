@@ -72,6 +72,7 @@ namespace BorderlessGaming.UI
             ["language"] = ("Language", "Sprache"),
             ["startup"] = ("Start and close", "Starten und Schließen"),
             ["runOnStartup"] = ("Start with Windows", "Mit Windows starten"),
+            ["startupFailed"] = ("Windows did not accept this change.", "Windows hat diese Änderung nicht angenommen."),
             ["startMinimized"] = ("Start in the notification area", "Im Infobereich starten"),
             ["closeToTray"] = ("Keep running in the notification area when closed", "Beim Schließen im Infobereich weiterlaufen"),
             ["hideTips"] = ("Do not show notifications", "Keine Benachrichtigungen anzeigen"),
