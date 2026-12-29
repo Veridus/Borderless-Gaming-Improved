@@ -1,0 +1,38 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test BorderlessGaming.sln -c Release
+      - name: Publish
+        run: dotnet publish BorderlessGaming/BorderlessGaming.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=embedded -o publish
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BorderlessGaming-win-x64
+          path: publish
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          Copy-Item publish "$env:RUNNER_TEMP\app" -Recurse
+          .github/smoke-test.ps1 -App "$env:RUNNER_TEMP\app\BorderlessGaming.exe" -Config BorderlessGaming.Tests/Fixtures/config-9.6.0.bin -Screenshot "$env:RUNNER_TEMP\screenshot.png"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshot
+          path: ${{ runner.temp }}/screenshot.png
+          if-no-files-found: ignore

@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <!-- Lets the projects compile on Linux and macOS too; running the app still needs Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Version>10.0.0</Version>
+    <!-- Company and Product also form the settings path: %AppData%\Andrew Sampson\Borderless Gaming -->
+    <Company>Andrew Sampson</Company>
+    <Product>Borderless Gaming</Product>
+    <Copyright>Copyright © 2014-2018 Andrew Sampson</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

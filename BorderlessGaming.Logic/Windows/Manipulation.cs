@@ -18,6 +18,11 @@ namespace BorderlessGaming.Logic.Windows
 
         private static IntPtr hCursorOriginal = IntPtr.Zero;
 
+        /// <summary>
+        ///     Raised when the taskbar gets hidden, so that the app can stay reachable without it
+        /// </summary>
+        public static event Action TaskbarHidden;
+
         // List of original screens prior to Windows taskbar hidden
         private static readonly List<OriginalScreenInfo> OriginalScreens = new List<OriginalScreenInfo>();
 
@@ -62,6 +67,8 @@ namespace BorderlessGaming.Logic.Windows
                     targetFrame = Screen.FromHandle(targetWindow).Bounds;
                 }
 
+                LeaveMaximized(targetWindow, favDetails);
+
                 // Get window styles
                 var styleCurrentWindowStandard = Native.GetWindowLong(targetWindow, WindowLongIndex.Style);
                 var styleCurrentWindowExtended = Native.GetWindowLong(targetWindow, WindowLongIndex.ExtendedStyle);
@@ -93,7 +100,7 @@ namespace BorderlessGaming.Logic.Windows
                     );
 
                 // Should have process details by now
-                if (processDetails != null)
+                if (processDetails != null && processDetails.OriginalStyleFlagsStandard == 0)
                 {
                     // Save original details on this window so that we have a chance at undoing the process
                     processDetails.OriginalStyleFlagsStandard = styleCurrentWindowStandard;
@@ -125,10 +132,13 @@ namespace BorderlessGaming.Logic.Windows
                 // auto-hide the Windows taskbar (do this before resizing the window)
                 if (favDetails.HideWindowsTaskbar)
                 {
-                    Native.ShowWindow(frmMain.Handle, WindowShowStyle.ShowNoActivate);
-                    if (frmMain.WindowState == FormWindowState.Minimized)
+                    if (frmMain != null)
                     {
-                        frmMain.WindowState = FormWindowState.Normal;
+                        Native.ShowWindow(frmMain.Handle, WindowShowStyle.ShowNoActivate);
+                        if (frmMain.WindowState == FormWindowState.Minimized)
+                        {
+                            frmMain.WindowState = FormWindowState.Normal;
+                        }
                     }
 
                     ToggleWindowsTaskbarVisibility(Boolstate.False);
@@ -237,6 +247,8 @@ namespace BorderlessGaming.Logic.Windows
                 targetFrame = Screen.FromHandle(targetWindow).Bounds;
             }
 
+            LeaveMaximized(targetWindow, favDetails);
+
             // Get window styles
             var styleCurrentWindowStandard = Native.GetWindowLong(targetWindow, WindowLongIndex.Style);
             var styleCurrentWindowExtended = Native.GetWindowLong(targetWindow, WindowLongIndex.ExtendedStyle);
@@ -269,7 +281,7 @@ namespace BorderlessGaming.Logic.Windows
                 );
 
             // Should have process details by now
-            if (processDetails != null)
+            if (processDetails != null && processDetails.OriginalStyleFlagsStandard == 0)
             {
                 // Save original details on this window so that we have a chance at undoing the process
                 processDetails.OriginalStyleFlagsStandard = styleCurrentWindowStandard;
@@ -299,10 +311,13 @@ namespace BorderlessGaming.Logic.Windows
             // auto-hide the Windows taskbar (do this before resizing the window)
             if (favDetails.HideWindowsTaskbar)
             {
-                Native.ShowWindow(frmMain.Handle, WindowShowStyle.ShowNoActivate);
-                if (frmMain.WindowState == FormWindowState.Minimized)
+                if (frmMain != null)
                 {
-                    frmMain.WindowState = FormWindowState.Normal;
+                    Native.ShowWindow(frmMain.Handle, WindowShowStyle.ShowNoActivate);
+                    if (frmMain.WindowState == FormWindowState.Minimized)
+                    {
+                        frmMain.WindowState = FormWindowState.Normal;
+                    }
                 }
 
                 ToggleWindowsTaskbarVisibility(Boolstate.False);
@@ -385,6 +400,17 @@ namespace BorderlessGaming.Logic.Windows
             return Native.GetWindowClassName(handle).ToLower().Contains("unreal");
         }
 
+        /// <summary>
+        ///     Windows ignores part of a new size while a window is maximized
+        /// </summary>
+        private static void LeaveMaximized(IntPtr handle, Favorite favorite)
+        {
+            if (favorite.Size != FavoriteSize.NoChange && !favorite.ShouldMaximize && Native.IsZoomed(handle))
+            {
+                Native.ShowWindow(handle, WindowShowStyle.Restore);
+            }
+        }
+
         private static bool NeedsDelay(IntPtr handle)
         {
             //other game engines
@@ -407,6 +433,8 @@ namespace BorderlessGaming.Logic.Windows
                 SetWindowPosFlags.ShowWindow | SetWindowPosFlags.NoZOrder);
             Native.SetWindowPos(pd.WindowHandle, Native.HWND_NOTTOPMOST, 0, 0, 0, 0,
                 SetWindowPosFlags.NoActivate | SetWindowPosFlags.NoMove | SetWindowPosFlags.NoSize);
+            pd.OriginalStyleFlagsStandard = 0;
+            pd.OriginalStyleFlagsExtended = 0;
             pd.MadeBorderless = false;
             pd.MadeBorderlessAttempts = 0;
         }
@@ -463,6 +491,10 @@ namespace BorderlessGaming.Logic.Windows
 
                 // Keep track of the taskbar state so we don't let the user accidentally close Borderless Gaming
                 WindowsTaskbarIsHidden = !wantToMakeWindowsTaskbarVisible;
+                if (WindowsTaskbarIsHidden)
+                {
+                    TaskbarHidden?.Invoke();
+                }
 
                 if (wantToMakeWindowsTaskbarVisible)
                 {
@@ -526,7 +558,7 @@ namespace BorderlessGaming.Logic.Windows
 
                 try
                 {
-                    hCursorOriginal = frmMain.Cursor.CopyHandle();
+                    hCursorOriginal = Cursors.Default.CopyHandle();
 
                     if (curInvisibleCursor == null)
                     {

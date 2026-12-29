@@ -1,0 +1,225 @@
+<Window x:Class="BorderlessGaming.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:BorderlessGaming.UI"
+        Title="Borderless Gaming" Width="1220" Height="940" MinWidth="760" MinHeight="560"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="15"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Ink}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Show" />
+        <ui:EqualsConverter x:Key="Is" />
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Background="{DynamicResource Side}">
+            <Button x:Name="SettingsButton" DockPanel.Dock="Bottom" Margin="16" Background="Transparent" Click="ToggleSettings" />
+            <ListBox x:Name="Games" Margin="8,12,8,0" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Ink}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="GameSelected">
+                <ListBox.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" Margin="12,14,12,6" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Mute}" />
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListBox.GroupStyle>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="B" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="7" Padding="11,8" Margin="0,1">
+                                        <Border.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="{ui:Text hide}" Click="HideGame" Visibility="{Binding Running, Converter={StaticResource Show}}" />
+                                                <MenuItem Header="{ui:Text remove}" Click="RemoveGame" IsEnabled="{Binding IsSaved}" />
+                                            </ContextMenu>
+                                        </Border.ContextMenu>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                            <TextBlock Text="{Binding Info}" FontSize="13" Foreground="{DynamicResource Mute}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Line}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="B" Property="Background" Value="{DynamicResource Bg}" />
+                                            <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+        </DockPanel>
+
+        <StackPanel x:Name="EmptyView" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32">
+            <TextBlock Style="{StaticResource H1}" Text="{ui:Text emptyTitle}" HorizontalAlignment="Center" />
+            <TextBlock Style="{StaticResource Quiet}" Text="{ui:Text emptyText}" Margin="0,8,0,0" TextAlignment="Center" />
+        </StackPanel>
+
+        <DockPanel x:Name="GameView" Grid.Column="1" Visibility="Collapsed">
+            <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="28,0" Padding="0,14">
+                <DockPanel>
+                    <Button x:Name="ApplyButton" Style="{StaticResource Primary}" Content="{Binding ApplyLabel}" Click="ApplyGame" />
+                    <Button Content="{ui:Text restore}" Click="RestoreGame" Margin="12,0,0,0" MinHeight="44"
+                            Visibility="{Binding Active, Converter={StaticResource Show}}" />
+                    <Button Content="{ui:Text remove}" Click="RemoveGame" Margin="12,0,0,0" MinHeight="44"
+                            Visibility="{Binding Stopped, Converter={StaticResource Show}}" />
+                    <TextBlock Style="{StaticResource Quiet}" Text="{Binding Status}" VerticalAlignment="Center" Margin="16,0,0,0"
+                               AutomationProperties.LiveSetting="Polite" />
+                </DockPanel>
+            </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="28,20,28,16">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Bottom">
+                            <TextBlock Style="{StaticResource Label}" Text="{ui:Text monitor}" />
+                            <ComboBox x:Name="Monitors" MinWidth="170" SelectedItem="{Binding Monitor}" AutomationProperties.Name="{ui:Text monitor}" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Bottom">
+                            <TextBlock Style="{StaticResource H1}" Text="{Binding Name}" ToolTip="{Binding Name}" />
+                            <TextBlock Style="{StaticResource Quiet}" Text="{ui:Text hint}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <ui:MonitorPreview x:Name="Preview" Interactive="True" Focusable="True" HorizontalAlignment="Center" Margin="0,16,0,0"
+                                       MaxHeight="330" FocusVisualStyle="{x:Null}" AutomationProperties.Name="{ui:Text previewHelp}"
+                                       Monitor="{Binding Monitor}" Area="{Binding Area}" Caption="{Binding Name}" AreaEdited="PreviewEdited" />
+
+                    <TextBlock Style="{StaticResource H2}" Text="{ui:Text presets}" />
+                    <ItemsControl ItemsSource="{Binding Presets}" Focusable="False" Margin="-4,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button x:Name="B" Click="PickPreset" Margin="4,0" Padding="8" BorderThickness="2" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Name}">
+                                    <StackPanel>
+                                        <ui:MonitorPreview Monitor="{Binding Monitor}" Area="{Binding Area}" />
+                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Size}" FontSize="13" Foreground="{DynamicResource Mute}" />
+                                    </StackPanel>
+                                </Button>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Selected}" Value="True">
+                                        <Setter TargetName="B" Property="Background" Value="{DynamicResource Soft}" />
+                                        <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Style="{StaticResource H2}" Text="{ui:Text ownSize}" />
+                    <WrapPanel x:Name="Fields" Margin="0,0,0,-12">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,20,12">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:Text width}" />
+                                <TextBox x:Name="WidthBox" Text="{Binding Width, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{ui:Text width}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:Text height}" />
+                                <TextBox x:Name="HeightBox" Text="{Binding Height, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{ui:Text height}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,12">
+                            <TextBlock Style="{StaticResource Label}" Text="{ui:Text horizontal}" />
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="H" Content="{ui:Text left}" IsChecked="{Binding Horizontal, Converter={StaticResource Is}, ConverterParameter=Start}" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="H" Content="{ui:Text center}" IsChecked="{Binding Horizontal, Converter={StaticResource Is}, ConverterParameter=Center}" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="H" Content="{ui:Text right}" IsChecked="{Binding Horizontal, Converter={StaticResource Is}, ConverterParameter=End}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,18,12">
+                            <TextBlock Style="{StaticResource Label}" Text="{ui:Text vertical}" />
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="V" Content="{ui:Text top}" IsChecked="{Binding Vertical, Converter={StaticResource Is}, ConverterParameter=Start}" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="V" Content="{ui:Text center}" IsChecked="{Binding Vertical, Converter={StaticResource Is}, ConverterParameter=Center}" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="V" Content="{ui:Text bottom}" IsChecked="{Binding Vertical, Converter={StaticResource Is}, ConverterParameter=End}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:Text fromLeft}" />
+                                <TextBox Text="{Binding X, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{ui:Text fromLeft}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:Text fromTop}" />
+                                <TextBox Text="{Binding Y, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{ui:Text fromTop}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </WrapPanel>
+
+                    <CheckBox Margin="0,16,0,0" Content="{ui:Text auto}" IsChecked="{Binding Auto}" />
+                    <CheckBox Content="{ui:Text hideTaskbar}" IsChecked="{Binding HideTaskbar}" />
+                    <Expander Header="{ui:Text more}">
+                        <StackPanel>
+                            <CheckBox Content="{ui:Text topMost}" IsChecked="{Binding TopMost}" />
+                            <CheckBox Content="{ui:Text hideCursor}" IsChecked="{Binding HideCursor}" />
+                            <CheckBox Content="{ui:Text removeMenus}" IsChecked="{Binding RemoveMenus}" />
+                            <CheckBox Content="{ui:Text mute}" IsChecked="{Binding Mute}" />
+                            <CheckBox Content="{ui:Text delay}" IsChecked="{Binding Delay}" />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+
+        <ScrollViewer x:Name="SettingsView" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="28,20,28,24" MaxWidth="640" HorizontalAlignment="Left">
+                <TextBlock Style="{StaticResource H1}" Text="{ui:Text settings}" />
+                <TextBlock Style="{StaticResource H2}" Text="{ui:Text appearance}" />
+                <WrapPanel>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Style="{StaticResource Label}" Text="{ui:Text theme}" />
+                        <ComboBox x:Name="ThemeBox" Width="190" SelectionChanged="ThemeChanged" AutomationProperties.Name="{ui:Text theme}">
+                            <ComboBoxItem Content="{ui:Text themeSystem}" />
+                            <ComboBoxItem Content="{ui:Text themeLight}" />
+                            <ComboBoxItem Content="{ui:Text themeDark}" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="{ui:Text language}" />
+                        <ComboBox x:Name="LanguageBox" Width="190" SelectionChanged="LanguageChanged" AutomationProperties.Name="{ui:Text language}">
+                            <ComboBoxItem Content="Deutsch" />
+                            <ComboBoxItem Content="English" />
+                        </ComboBox>
+                    </StackPanel>
+                </WrapPanel>
+                <TextBlock Style="{StaticResource H2}" Text="{ui:Text startup}" />
+                <CheckBox x:Name="RunOnStartup" Content="{ui:Text runOnStartup}" Click="SettingClicked" />
+                <TextBlock x:Name="StartupFailed" Style="{StaticResource Quiet}" Text="{ui:Text startupFailed}" Margin="30,2,0,8" Visibility="Collapsed" />
+                <CheckBox x:Name="StartMinimized" Content="{ui:Text startMinimized}" Click="SettingClicked" />
+                <CheckBox x:Name="CloseToTray" Content="{ui:Text closeToTray}" Click="SettingClicked" />
+                <CheckBox x:Name="HideTips" Content="{ui:Text hideTips}" Click="SettingClicked" />
+                <TextBlock Style="{StaticResource H2}" Text="{ui:Text hotkeys}" />
+                <CheckBox x:Name="HotkeyBorderless" Content="{ui:Text hotkeyBorderless}" Click="SettingClicked" />
+                <CheckBox x:Name="HotkeyMouseLock" Content="{ui:Text hotkeyMouseLock}" Click="SettingClicked" />
+                <CheckBox x:Name="HotkeyMouseHide" Content="{ui:Text hotkeyMouseHide}" Click="SettingClicked" />
+                <TextBlock Style="{StaticResource H2}" Text="{ui:Text advanced}" />
+                <CheckBox x:Name="SlowDetection" Content="{ui:Text slowDetection}" Click="SettingClicked" />
+                <WrapPanel Margin="0,8,0,0">
+                    <Button Content="{ui:Text resetHidden}" Click="ResetHidden" Margin="0,0,10,10" />
+                    <Button Content="{ui:Text openData}" Click="OpenData" Margin="0,0,10,10" />
+                    <Button Content="{ui:Text classic}" Click="OpenClassic" Margin="0,0,10,10" />
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Quiet}" Text="{ui:Text classicHint}" />
+                <TextBlock x:Name="AboutText" Style="{StaticResource Quiet}" Margin="0,24,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

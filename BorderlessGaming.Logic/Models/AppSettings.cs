@@ -3,6 +3,13 @@ using ProtoBuf;
 
 namespace BorderlessGaming.Logic.Models
 {
+    public enum AppTheme
+    {
+        System = 0,
+        Light = 1,
+        Dark = 2
+    }
+
     [ProtoContract]
     public class AppSettings
     {
@@ -47,6 +54,9 @@ namespace BorderlessGaming.Logic.Models
         [ProtoMember(13)]
         [DefaultValue(true)]
         public bool ShowAdOnStart { get; set; } = true;
+
+        [ProtoMember(14)]
+        public AppTheme Theme { get; set; }
 
     }
 }
