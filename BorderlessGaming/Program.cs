@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -19,8 +20,11 @@ namespace BorderlessGaming
         static void Main()
         {
           
+            Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            // The forms were laid out for the .NET Framework default font; .NET uses a larger one
+            Application.SetDefaultFont(new Font("Microsoft Sans Serif", 8.25f));
             Tools.Setup();
             ForegroundManager.Subscribe();
             Application.Run(new MainWindow());

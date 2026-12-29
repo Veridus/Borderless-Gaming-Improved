@@ -28,11 +28,11 @@ The project is open source under the [GNU General Public License v2.0](https://g
 
 - Clone with repository 
 
-- Open the solution inside Visual Studio 2017
+- Open the solution inside Visual Studio 2026 with the ".NET desktop development" workload, or install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 - Select the "Release" option 
 
-- Build the projects and use the generated executable
+- Build the projects and use the generated executable, or run `dotnet build -c Release`
 
 
 #### Usage

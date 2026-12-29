@@ -37,7 +37,8 @@ namespace BorderlessGaming.Logic.Models
                 Security.SaveConfig(new Config());
             }
             Instance = Security.LoadConfigFile();
-            Parser.Default.ParseArguments(Environment.GetCommandLineArgs(), Instance.StartupOptions);
+            Parser.Default.ParseArguments<StartupOptions>(Environment.GetCommandLineArgs().Skip(1))
+                .WithParsed(options => Instance.StartupOptions = options);
         }
 
         public static void Save()
